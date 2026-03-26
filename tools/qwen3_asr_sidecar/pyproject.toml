@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "qwen3-asr-sidecar"
+version = "0.1.0"
+description = "Localhost-only OpenOats sidecar for Qwen3 ASR 1.7B"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+  "fastapi>=0.115,<1",
+  "python-multipart>=0.0.9,<1",
+  "qwen-asr==0.0.6",
+  "uvicorn[standard]>=0.34,<1",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]

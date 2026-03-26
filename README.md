@@ -72,14 +72,21 @@ Or build from source:
 
 1. Open the DMG and drag OpenOats to Applications
 2. Launch the app and grant microphone + system audio recording permissions
-3. Open Settings (`Cmd+,`) and pick your providers:
+3. Start the fork's required local `Qwen3 ASR 1.7B` sidecar:
+
+```bash
+python3 -m venv .venv-qwen3-asr
+./.venv-qwen3-asr/bin/pip install -e ./tools/qwen3_asr_sidecar
+QWEN3_ASR_SIDECAR_PYTHON="$PWD/.venv-qwen3-asr/bin/python" ./scripts/run_qwen3_asr_sidecar.sh
+```
+
+4. Open Settings (`Cmd+,`) and pick your providers:
+   - **Transcription**: confirm the fork default `Qwen3 ASR 1.7B` is selected
    - **Cloud**: add your OpenRouter and Voyage AI API keys
    - **Local**: select Ollama as your LLM and embedding provider (make sure Ollama is running)
    - **OpenAI-compatible**: select "OpenAI Compatible" as your embedding provider and point it at any `/v1/embeddings` endpoint
-4. Point it at a folder of `.md` or `.txt` files — that's your knowledge base
-5. Click **Idle** to go live
-
-The first run downloads the local speech model (~600 MB).
+5. Point it at a folder of `.md` or `.txt` files — that's your knowledge base
+6. Click **Idle** to go live
 
 ## What you need
 
@@ -88,6 +95,27 @@ The first run downloads the local speech model (~600 MB).
 - **For cloud mode**: [OpenRouter](https://openrouter.ai/) API key + [Voyage AI](https://www.voyageai.com/) API key
 - **For local mode**: [Ollama](https://ollama.com/) running locally with your preferred models (e.g. `qwen3:8b` for suggestions, `nomic-embed-text` for embeddings)
 - **For OpenAI-compatible embeddings**: any server implementing `/v1/embeddings` (llama.cpp, llamaswap, LiteLLM, vLLM, etc.)
+- **For this fork's `Qwen3 ASR 1.7B` path**: Python 3.10+ plus the local sidecar in [tools/qwen3_asr_sidecar](tools/qwen3_asr_sidecar)
+
+## Qwen3 ASR 1.7B Sidecar
+
+This fork adds a localhost-only `Qwen3 ASR 1.7B` transcription option and makes it the default. OpenOats still keeps audio on your machine: it sends 16 kHz WAV chunks to a local Python sidecar at `http://127.0.0.1:51878`, and that sidecar runs `Qwen/Qwen3-ASR-1.7B`.
+
+Setup:
+
+```bash
+python3 -m venv .venv-qwen3-asr
+./.venv-qwen3-asr/bin/pip install -e ./tools/qwen3_asr_sidecar
+QWEN3_ASR_SIDECAR_PYTHON="$PWD/.venv-qwen3-asr/bin/python" ./scripts/run_qwen3_asr_sidecar.sh
+```
+
+Then in OpenOats:
+
+1. Open Settings.
+2. Confirm `Transcription -> Model` is `Qwen3 ASR 1.7B` (this fork makes it the default).
+3. Leave `Qwen3 ASR Sidecar URL` at `http://127.0.0.1:51878` unless you intentionally changed the sidecar port.
+
+The sidecar contract is documented in [tools/qwen3_asr_sidecar/README.md](tools/qwen3_asr_sidecar/README.md).
 
 ## Knowledge base
 
@@ -178,7 +206,7 @@ Chunks are sent in batches of 32. Only new or changed files are embedded — unc
 
 #### What is never sent
 
-- **Audio** — transcription is always on-device via Apple Speech
+- **Audio** — transcription stays on-device via local transcription backends on your Mac
 - **File paths or filenames from your system** (only KB source filenames appear in prompts)
 - **Your API keys to anyone other than the respective provider** (OpenRouter key to OpenRouter, Voyage key to Voyage)
 - **Any data when using Ollama** — all requests go to your local machine
