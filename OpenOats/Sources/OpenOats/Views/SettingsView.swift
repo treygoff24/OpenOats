@@ -201,6 +201,11 @@ struct SettingsView: View {
                             .font(.system(size: 11))
                             .foregroundStyle(.secondary)
                             .fixedSize(horizontal: false, vertical: true)
+
+                        Text("Simplest setup from the repo root: ./scripts/setup_qwen3_asr_sidecar.sh. It installs a background sidecar service. The first run downloads the model once and later launches reuse the cached weights.")
+                            .font(.system(size: 11))
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                 }
 

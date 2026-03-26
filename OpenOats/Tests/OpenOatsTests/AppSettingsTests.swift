@@ -89,6 +89,12 @@ final class AppSettingsTests: XCTestCase {
         }
     }
 
+    func testQwen3SidecarDownloadPromptMentionsOneTimeSetupAndCaching() {
+        let prompt = TranscriptionModel.qwen3ASR17B.downloadPrompt
+        XCTAssertTrue(prompt.contains("./scripts/setup_qwen3_asr_sidecar.sh"))
+        XCTAssertTrue(prompt.localizedCaseInsensitiveContains("cached"))
+    }
+
     func testTranscriptionModelLocaleFieldTitle() {
         XCTAssertEqual(TranscriptionModel.qwen3ASR06B.localeFieldTitle, "Language Hint")
         XCTAssertEqual(TranscriptionModel.qwen3ASR17B.localeFieldTitle, "Language Hint")

@@ -72,13 +72,13 @@ Or build from source:
 
 1. Open the DMG and drag OpenOats to Applications
 2. Launch the app and grant microphone + system audio recording permissions
-3. Start the fork's required local `Qwen3 ASR 1.7B` sidecar:
+3. Run the fork's one-time Qwen sidecar setup from the repo root:
 
 ```bash
-python3 -m venv .venv-qwen3-asr
-./.venv-qwen3-asr/bin/pip install -e ./tools/qwen3_asr_sidecar
-QWEN3_ASR_SIDECAR_PYTHON="$PWD/.venv-qwen3-asr/bin/python" ./scripts/run_qwen3_asr_sidecar.sh
+./scripts/setup_qwen3_asr_sidecar.sh
 ```
+
+This installs the local sidecar as a background `launchd` service and downloads the `Qwen/Qwen3-ASR-1.7B` weights only on first setup. Later launches reuse the local Hugging Face cache instead of re-downloading the model.
 
 4. Open Settings (`Cmd+,`) and pick your providers:
    - **Transcription**: confirm the fork default `Qwen3 ASR 1.7B` is selected
@@ -101,12 +101,20 @@ QWEN3_ASR_SIDECAR_PYTHON="$PWD/.venv-qwen3-asr/bin/python" ./scripts/run_qwen3_a
 
 This fork adds a localhost-only `Qwen3 ASR 1.7B` transcription option and makes it the default. OpenOats still keeps audio on your machine: it sends 16 kHz WAV chunks to a local Python sidecar at `http://127.0.0.1:51878`, and that sidecar runs `Qwen/Qwen3-ASR-1.7B`.
 
-Setup:
+Simplest setup:
 
 ```bash
-python3 -m venv .venv-qwen3-asr
-./.venv-qwen3-asr/bin/pip install -e ./tools/qwen3_asr_sidecar
-QWEN3_ASR_SIDECAR_PYTHON="$PWD/.venv-qwen3-asr/bin/python" ./scripts/run_qwen3_asr_sidecar.sh
+./scripts/setup_qwen3_asr_sidecar.sh
+```
+
+That setup should be one-time. The first run downloads the model weights into your local Hugging Face cache. Later launches reuse the cached files and only need to load the model into memory.
+
+Useful service commands:
+
+```bash
+./scripts/qwen3_asr_sidecar_service.sh status
+./scripts/qwen3_asr_sidecar_service.sh logs
+./scripts/qwen3_asr_sidecar_service.sh restart
 ```
 
 Then in OpenOats:

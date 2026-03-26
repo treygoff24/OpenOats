@@ -113,7 +113,7 @@ enum TranscriptionModel: String, CaseIterable, Identifiable {
         case .qwen3ASR06B:
             "Qwen3 ASR requires a one-time model download."
         case .qwen3ASR17B:
-            "Start the local Qwen3 ASR 1.7B sidecar, then continue setup."
+            "Run ./scripts/setup_qwen3_asr_sidecar.sh once to install the background sidecar service, then continue setup. Qwen3 ASR 1.7B reuses cached weights after the first download."
         case .whisperBase:
             "Whisper Base requires a one-time model download (~142 MB)."
         case .whisperSmall:
