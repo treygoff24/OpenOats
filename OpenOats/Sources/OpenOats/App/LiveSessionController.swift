@@ -417,6 +417,7 @@ final class LiveSessionController {
             let batchModel = settings.batchTranscriptionModel
             let batchLocale = settings.locale
             let notesDir = URL(fileURLWithPath: settings.notesFolderPath)
+            let qwen3AsrSidecarBaseURL = settings.qwen3AsrSidecarBaseURL
             let repo = coordinator.sessionRepository
             let diarize = settings.enableDiarization
             let diarizeVariant = settings.diarizationVariant
@@ -427,6 +428,7 @@ final class LiveSessionController {
                     locale: batchLocale,
                     sessionRepository: repo,
                     notesDirectory: notesDir,
+                    qwen3AsrSidecarBaseURL: qwen3AsrSidecarBaseURL,
                     enableDiarization: diarize,
                     diarizationVariant: diarizeVariant
                 )

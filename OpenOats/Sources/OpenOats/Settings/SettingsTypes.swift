@@ -85,9 +85,12 @@ enum TranscriptionModel: String, CaseIterable, Identifiable {
     case parakeetV2
     case parakeetV3
     case qwen3ASR06B
+    case qwen3ASR17B
     case whisperBase
     case whisperSmall
     case whisperLargeV3Turbo
+
+    static let qwen3AsrSidecarDefaultBaseURL = "http://127.0.0.1:51878"
 
     var id: String { rawValue }
 
@@ -96,6 +99,7 @@ enum TranscriptionModel: String, CaseIterable, Identifiable {
         case .parakeetV2: "Parakeet TDT v2"
         case .parakeetV3: "Parakeet TDT v3"
         case .qwen3ASR06B: "Qwen3 ASR 0.6B"
+        case .qwen3ASR17B: "Qwen3 ASR 1.7B"
         case .whisperBase: "Whisper Base"
         case .whisperSmall: "Whisper Small"
         case .whisperLargeV3Turbo: "Whisper Large v3 Turbo"
@@ -108,6 +112,8 @@ enum TranscriptionModel: String, CaseIterable, Identifiable {
             "Transcription requires a one-time model download."
         case .qwen3ASR06B:
             "Qwen3 ASR requires a one-time model download."
+        case .qwen3ASR17B:
+            "Start the local Qwen3 ASR 1.7B sidecar, then continue setup."
         case .whisperBase:
             "Whisper Base requires a one-time model download (~142 MB)."
         case .whisperSmall:
@@ -123,7 +129,7 @@ enum TranscriptionModel: String, CaseIterable, Identifiable {
 
     var localeFieldTitle: String {
         switch self {
-        case .qwen3ASR06B:
+        case .qwen3ASR06B, .qwen3ASR17B:
             "Language Hint"
         case .parakeetV2, .parakeetV3, .whisperBase, .whisperSmall, .whisperLargeV3Turbo:
             "Locale"
@@ -138,10 +144,22 @@ enum TranscriptionModel: String, CaseIterable, Identifiable {
             "Parakeet TDT v3 auto-detects speech language. Use this field to set your expected meeting language for metadata and export."
         case .qwen3ASR06B:
             "Used as a language hint for Qwen3 ASR and saved with the session. Enter a locale such as en-US, fr-FR, or ja-JP."
+        case .qwen3ASR17B:
+            "Used as a language hint for Qwen3 ASR 1.7B and saved with the session. Enter a locale such as en-US, fr-FR, or ja-JP."
         case .whisperBase, .whisperSmall:
             "Whisper auto-detects speech language. This setting is still saved with the session and markdown export."
         case .whisperLargeV3Turbo:
             "Whisper Large v3 Turbo auto-detects speech language. This setting is saved with session metadata and markdown export."
+        }
+    }
+
+    /// Whether a single backend instance can serve both mic and system audio.
+    var sharesMicAndSystemBackend: Bool {
+        switch self {
+        case .qwen3ASR06B, .qwen3ASR17B:
+            true
+        default:
+            false
         }
     }
 
@@ -155,11 +173,18 @@ enum TranscriptionModel: String, CaseIterable, Identifiable {
         }
     }
 
-    func makeBackend(customVocabulary: String = "") -> any TranscriptionBackend {
+    func makeBackend(
+        customVocabulary: String = "",
+        qwen3AsrSidecarBaseURL: String? = nil
+    ) -> any TranscriptionBackend {
         switch self {
         case .parakeetV2: return ParakeetBackend(version: .v2, customVocabulary: customVocabulary)
         case .parakeetV3: return ParakeetBackend(version: .v3, customVocabulary: customVocabulary)
         case .qwen3ASR06B: return Qwen3Backend()
+        case .qwen3ASR17B:
+            return Qwen3SidecarBackend(
+                baseURLString: qwen3AsrSidecarBaseURL ?? Self.qwen3AsrSidecarDefaultBaseURL
+            )
         case .whisperBase: return WhisperKitBackend(variant: .base)
         case .whisperSmall: return WhisperKitBackend(variant: .small)
         case .whisperLargeV3Turbo: return WhisperKitBackend(variant: .largeV3Turbo)
@@ -168,7 +193,7 @@ enum TranscriptionModel: String, CaseIterable, Identifiable {
 
     /// Models suitable for offline batch re-transcription.
     static var batchSuitableModels: [TranscriptionModel] {
-        [.parakeetV2, .parakeetV3, .whisperSmall, .whisperLargeV3Turbo, .qwen3ASR06B]
+        [.parakeetV2, .parakeetV3, .whisperSmall, .whisperLargeV3Turbo, .qwen3ASR06B, .qwen3ASR17B]
     }
 }
 

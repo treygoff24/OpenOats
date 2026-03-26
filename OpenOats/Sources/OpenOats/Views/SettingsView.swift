@@ -188,6 +188,22 @@ struct SettingsView: View {
                 .font(.system(size: 12))
                 .accessibilityIdentifier("settings.transcriptionModelPicker")
 
+                if settings.transcriptionModel == .qwen3ASR17B {
+                    VStack(alignment: .leading, spacing: 3) {
+                        TextField(
+                            "Qwen3 ASR Sidecar URL",
+                            text: $settings.qwen3AsrSidecarBaseURL,
+                            prompt: Text(TranscriptionModel.qwen3AsrSidecarDefaultBaseURL)
+                        )
+                        .font(.system(size: 12, design: .monospaced))
+
+                        Text("Local HTTP sidecar used only for Qwen3 ASR 1.7B. Use a localhost URL so audio stays on your machine.")
+                            .font(.system(size: 11))
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+
                 TextField(
                     "\(settings.transcriptionModel.localeFieldTitle) (e.g. en-US)",
                     text: $settings.transcriptionLocale

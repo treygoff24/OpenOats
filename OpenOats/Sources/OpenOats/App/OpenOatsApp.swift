@@ -191,7 +191,8 @@ extension OpenOatsRootApp {
                 sessionID: sessionID,
                 model: model,
                 locale: locale,
-                sessionRepository: repo
+                sessionRepository: repo,
+                qwen3AsrSidecarBaseURL: settings.qwen3AsrSidecarBaseURL
             )
 
             // Check result

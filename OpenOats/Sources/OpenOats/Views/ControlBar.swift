@@ -32,7 +32,7 @@ struct ControlBar: View {
                         .font(.system(size: 11))
                         .foregroundStyle(.secondary)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                    Button("Download Now") {
+                    Button("Continue Setup") {
                         onConfirmDownload()
                     }
                     .buttonStyle(.borderedProminent)

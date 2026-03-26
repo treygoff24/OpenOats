@@ -245,6 +245,28 @@ final class SettingsStore {
         }
     }
 
+    @ObservationIgnored nonisolated(unsafe) private var _qwen3AsrSidecarBaseURL: String
+    var qwen3AsrSidecarBaseURL: String {
+        get { access(keyPath: \.qwen3AsrSidecarBaseURL); return _qwen3AsrSidecarBaseURL }
+        set {
+            withMutation(keyPath: \.qwen3AsrSidecarBaseURL) {
+                _qwen3AsrSidecarBaseURL = newValue
+                defaults.set(newValue, forKey: "qwen3AsrSidecarBaseURL")
+            }
+        }
+    }
+
+    @ObservationIgnored nonisolated(unsafe) private var _hasConfirmedQwen3AsrSidecarSetup: Bool
+    var hasConfirmedQwen3AsrSidecarSetup: Bool {
+        get { access(keyPath: \.hasConfirmedQwen3AsrSidecarSetup); return _hasConfirmedQwen3AsrSidecarSetup }
+        set {
+            withMutation(keyPath: \.hasConfirmedQwen3AsrSidecarSetup) {
+                _hasConfirmedQwen3AsrSidecarSetup = newValue
+                defaults.set(newValue, forKey: "hasConfirmedQwen3AsrSidecarSetup")
+            }
+        }
+    }
+
     @ObservationIgnored nonisolated(unsafe) private var _transcriptionCustomVocabulary: String
     var transcriptionCustomVocabulary: String {
         get { access(keyPath: \.transcriptionCustomVocabulary); return _transcriptionCustomVocabulary }
@@ -491,8 +513,11 @@ final class SettingsStore {
         self._inputDeviceID = AudioDeviceID(defaults.integer(forKey: "inputDeviceID"))
         self._transcriptionModel = TranscriptionModel(
             rawValue: defaults.string(forKey: "transcriptionModel") ?? ""
-        ) ?? .parakeetV2
+        ) ?? .qwen3ASR17B
         self._transcriptionLocale = defaults.string(forKey: "transcriptionLocale") ?? "en-US"
+        self._qwen3AsrSidecarBaseURL = defaults.string(forKey: "qwen3AsrSidecarBaseURL")
+            ?? TranscriptionModel.qwen3AsrSidecarDefaultBaseURL
+        self._hasConfirmedQwen3AsrSidecarSetup = defaults.bool(forKey: "hasConfirmedQwen3AsrSidecarSetup")
         self._transcriptionCustomVocabulary = defaults.string(forKey: "transcriptionCustomVocabulary") ?? ""
         self._saveAudioRecording = defaults.bool(forKey: "saveAudioRecording")
 
@@ -618,7 +643,8 @@ extension SettingsStore {
             "kbFolderPath", "selectedModel", "transcriptionLocale", "transcriptionModel", "inputDeviceID",
             "llmProvider", "embeddingProvider", "ollamaBaseURL", "ollamaLLMModel",
             "ollamaEmbedModel", "hideFromScreenShare",
-            "isTranscriptExpanded", "hasCompletedOnboarding",
+            "isTranscriptExpanded", "hasCompletedOnboarding", "qwen3AsrSidecarBaseURL",
+            "hasConfirmedQwen3AsrSidecarSetup",
         ]
         for key in keysToMigrate {
             if let value = oldDefaults.object(forKey: key), defaults.object(forKey: key) == nil {
@@ -653,6 +679,8 @@ extension SettingsStore {
             "ollamaEmbedModel", "hideFromScreenShare",
             "isTranscriptExpanded", "hasCompletedOnboarding",
             "hasAcknowledgedRecordingConsent",
+            "qwen3AsrSidecarBaseURL",
+            "hasConfirmedQwen3AsrSidecarSetup",
         ]
         for key in keysToMigrate {
             if let value = oldDefaults.object(forKey: key), defaults.object(forKey: key) == nil {

@@ -29,6 +29,7 @@ actor BatchTranscriptionEngine {
         locale: Locale,
         sessionRepository: SessionRepository,
         notesDirectory: URL,
+        qwen3AsrSidecarBaseURL: String? = nil,
         enableDiarization: Bool = false,
         diarizationVariant: DiarizationVariant = .dihard3
     ) async {
@@ -44,6 +45,7 @@ actor BatchTranscriptionEngine {
                     locale: locale,
                     sessionRepository: sessionRepository,
                     notesDirectory: notesDirectory,
+                    qwen3AsrSidecarBaseURL: qwen3AsrSidecarBaseURL,
                     enableDiarization: enableDiarization,
                     diarizationVariant: diarizationVariant
                 )
@@ -76,7 +78,8 @@ actor BatchTranscriptionEngine {
         sessionID: String,
         model: TranscriptionModel,
         locale: Locale,
-        sessionRepository: SessionRepository
+        sessionRepository: SessionRepository,
+        qwen3AsrSidecarBaseURL: String? = nil
     ) async {
         currentTask?.cancel()
         isImporting = true
@@ -89,7 +92,8 @@ actor BatchTranscriptionEngine {
                     sessionID: sessionID,
                     model: model,
                     locale: locale,
-                    sessionRepository: sessionRepository
+                    sessionRepository: sessionRepository,
+                    qwen3AsrSidecarBaseURL: qwen3AsrSidecarBaseURL
                 )
             } catch is CancellationError {
                 await self.setStatus(.cancelled)
@@ -110,13 +114,15 @@ actor BatchTranscriptionEngine {
         sessionID: String,
         model: TranscriptionModel,
         locale: Locale,
-        sessionRepository: SessionRepository
+        sessionRepository: SessionRepository,
+        qwen3AsrSidecarBaseURL: String? = nil
     ) async throws {
         batchLog.info("Starting audio import for \(sessionID) from \(url.lastPathComponent)")
         status = .loading(model: model.displayName)
 
         // Prepare backend and VAD
-        let backend = model.makeBackend()
+        let resolvedSidecarBaseURL = qwen3AsrSidecarBaseURL ?? TranscriptionModel.qwen3AsrSidecarDefaultBaseURL
+        let backend = model.makeBackend(qwen3AsrSidecarBaseURL: resolvedSidecarBaseURL)
         try await backend.prepare { statusMsg in
             batchLog.info("Backend: \(statusMsg)")
         }
@@ -200,6 +206,7 @@ actor BatchTranscriptionEngine {
         locale: Locale,
         sessionRepository: SessionRepository,
         notesDirectory: URL,
+        qwen3AsrSidecarBaseURL: String? = nil,
         enableDiarization: Bool,
         diarizationVariant: DiarizationVariant
     ) async throws {
@@ -218,7 +225,8 @@ actor BatchTranscriptionEngine {
         let anchors = await loadBatchMeta(sessionID: sessionID, sessionRepository: sessionRepository)
 
         // Create and prepare backend
-        let backend = model.makeBackend()
+        let resolvedSidecarBaseURL = qwen3AsrSidecarBaseURL ?? TranscriptionModel.qwen3AsrSidecarDefaultBaseURL
+        let backend = model.makeBackend(qwen3AsrSidecarBaseURL: resolvedSidecarBaseURL)
         try await backend.prepare { statusMsg in
             batchLog.info("Backend: \(statusMsg)")
         }

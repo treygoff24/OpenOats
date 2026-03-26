@@ -45,13 +45,14 @@ final class AppSettingsTests: XCTestCase {
 
     func testTranscriptionModelAllCases() {
         let cases = TranscriptionModel.allCases
-        XCTAssertEqual(cases.count, 6)
+        XCTAssertEqual(cases.count, 7)
     }
 
     func testTranscriptionModelDisplayNames() {
         XCTAssertEqual(TranscriptionModel.parakeetV2.displayName, "Parakeet TDT v2")
         XCTAssertEqual(TranscriptionModel.parakeetV3.displayName, "Parakeet TDT v3")
         XCTAssertEqual(TranscriptionModel.qwen3ASR06B.displayName, "Qwen3 ASR 0.6B")
+        XCTAssertEqual(TranscriptionModel.qwen3ASR17B.displayName, "Qwen3 ASR 1.7B")
         XCTAssertEqual(TranscriptionModel.whisperBase.displayName, "Whisper Base")
         XCTAssertEqual(TranscriptionModel.whisperSmall.displayName, "Whisper Small")
     }
@@ -65,6 +66,7 @@ final class AppSettingsTests: XCTestCase {
 
     func testTranscriptionModelSupportsExplicitLanguageHint() {
         XCTAssertTrue(TranscriptionModel.qwen3ASR06B.supportsExplicitLanguageHint)
+        XCTAssertTrue(TranscriptionModel.qwen3ASR17B.supportsExplicitLanguageHint)
         XCTAssertTrue(TranscriptionModel.parakeetV2.supportsExplicitLanguageHint)
         XCTAssertTrue(TranscriptionModel.parakeetV3.supportsExplicitLanguageHint)
         XCTAssertTrue(TranscriptionModel.whisperBase.supportsExplicitLanguageHint)
@@ -78,6 +80,7 @@ final class AppSettingsTests: XCTestCase {
         XCTAssertNil(TranscriptionModel.parakeetV2.whisperVariant)
         XCTAssertNil(TranscriptionModel.parakeetV3.whisperVariant)
         XCTAssertNil(TranscriptionModel.qwen3ASR06B.whisperVariant)
+        XCTAssertNil(TranscriptionModel.qwen3ASR17B.whisperVariant)
     }
 
     func testTranscriptionModelDownloadPromptNotEmpty() {
@@ -88,6 +91,7 @@ final class AppSettingsTests: XCTestCase {
 
     func testTranscriptionModelLocaleFieldTitle() {
         XCTAssertEqual(TranscriptionModel.qwen3ASR06B.localeFieldTitle, "Language Hint")
+        XCTAssertEqual(TranscriptionModel.qwen3ASR17B.localeFieldTitle, "Language Hint")
         XCTAssertEqual(TranscriptionModel.parakeetV2.localeFieldTitle, "Locale")
         XCTAssertEqual(TranscriptionModel.whisperBase.localeFieldTitle, "Locale")
     }

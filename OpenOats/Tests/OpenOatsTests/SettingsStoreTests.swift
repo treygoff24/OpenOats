@@ -101,13 +101,35 @@ final class SettingsStoreTests: XCTestCase {
 
     func testDefaultTranscriptionModel() {
         let store = makeStore()
-        XCTAssertEqual(store.transcriptionModel, .parakeetV2)
+        XCTAssertEqual(store.transcriptionModel, .qwen3ASR17B)
     }
 
     func testTranscriptionModelRoundTrip() {
         let store = makeStore()
         store.transcriptionModel = .whisperSmall
         XCTAssertEqual(store.transcriptionModel, .whisperSmall)
+    }
+
+    func testDefaultQwen3AsrSidecarBaseURL() {
+        let store = makeStore()
+        XCTAssertEqual(store.qwen3AsrSidecarBaseURL, "http://127.0.0.1:51878")
+    }
+
+    func testDefaultQwen3AsrSidecarSetupConfirmation() {
+        let store = makeStore()
+        XCTAssertFalse(store.hasConfirmedQwen3AsrSidecarSetup)
+    }
+
+    func testQwen3AsrSidecarBaseURLRoundTrip() {
+        let store = makeStore()
+        store.qwen3AsrSidecarBaseURL = "http://127.0.0.1:6000"
+        XCTAssertEqual(store.qwen3AsrSidecarBaseURL, "http://127.0.0.1:6000")
+    }
+
+    func testQwen3AsrSidecarSetupConfirmationRoundTrip() {
+        let store = makeStore()
+        store.hasConfirmedQwen3AsrSidecarSetup = true
+        XCTAssertTrue(store.hasConfirmedQwen3AsrSidecarSetup)
     }
 
     func testDefaultTranscriptionLocale() {
@@ -240,7 +262,7 @@ final class SettingsStoreTests: XCTestCase {
 
     func testTranscriptionModelDisplay() {
         let store = makeStore()
-        XCTAssertEqual(store.transcriptionModelDisplay, "Parakeet TDT v2")
+        XCTAssertEqual(store.transcriptionModelDisplay, "Qwen3 ASR 1.7B")
     }
 
     // MARK: - Active Model Display
@@ -276,13 +298,17 @@ final class SettingsStoreTests: XCTestCase {
         let store1 = makeStore(defaults: defaults)
         store1.llmProvider = .mlx
         store1.silenceTimeoutMinutes = 42
-        store1.transcriptionModel = .qwen3ASR06B
+        store1.transcriptionModel = .qwen3ASR17B
+        store1.qwen3AsrSidecarBaseURL = "http://127.0.0.1:6001"
+        store1.hasConfirmedQwen3AsrSidecarSetup = true
 
         // Create a second store from the same defaults
         let store2 = makeStore(defaults: defaults)
         XCTAssertEqual(store2.llmProvider, .mlx)
         XCTAssertEqual(store2.silenceTimeoutMinutes, 42)
-        XCTAssertEqual(store2.transcriptionModel, .qwen3ASR06B)
+        XCTAssertEqual(store2.transcriptionModel, .qwen3ASR17B)
+        XCTAssertEqual(store2.qwen3AsrSidecarBaseURL, "http://127.0.0.1:6001")
+        XCTAssertTrue(store2.hasConfirmedQwen3AsrSidecarSetup)
     }
 
     // MARK: - AppSettings Typealias Compatibility

@@ -140,7 +140,7 @@ final class TranscriptionEngine {
         self.mode = mode
         switch mode {
         case .live:
-            self.needsModelDownload = Self.modelNeedsDownload(settings.transcriptionModel)
+            self.needsModelDownload = requiresSetupConfirmation(for: settings.transcriptionModel)
         case .scripted:
             self.needsModelDownload = false
         }
@@ -149,7 +149,7 @@ final class TranscriptionEngine {
     func refreshModelAvailability() {
         switch mode {
         case .live:
-            needsModelDownload = Self.modelNeedsDownload(settings.transcriptionModel)
+            needsModelDownload = requiresSetupConfirmation(for: settings.transcriptionModel)
         case .scripted:
             needsModelDownload = false
         }
@@ -194,13 +194,20 @@ final class TranscriptionEngine {
         isRunning = true
 
         // 1. Load transcription models via backend protocol
-        assetStatus = needsModelDownload
-            ? "Downloading \(transcriptionModel.displayName)..."
-            : "Loading \(transcriptionModel.displayName)..."
+        if needsModelDownload, transcriptionModel == .qwen3ASR17B {
+            assetStatus = "Connecting to Qwen3 ASR sidecar..."
+        } else {
+            assetStatus = needsModelDownload
+                ? "Downloading \(transcriptionModel.displayName)..."
+                : "Loading \(transcriptionModel.displayName)..."
+        }
         diagLog("[ENGINE-1] loading transcription model \(transcriptionModel.rawValue)...")
         do {
             let vocab = settings.transcriptionCustomVocabulary
-            let mic = transcriptionModel.makeBackend(customVocabulary: vocab)
+            let mic = transcriptionModel.makeBackend(
+                customVocabulary: vocab,
+                qwen3AsrSidecarBaseURL: settings.qwen3AsrSidecarBaseURL
+            )
             try await mic.prepare { [weak self] status in
                 Task { @MainActor in
                     self?.assetStatus = status
@@ -209,11 +216,14 @@ final class TranscriptionEngine {
             self.micBackend = mic
 
             // Parakeet needs a separate backend for system audio (mutable decoder state).
-            // Qwen3 is actor-based and thread-safe, so reuse the same instance.
-            if transcriptionModel == .qwen3ASR06B {
+            // Qwen3 backends are safe to share, so reuse the same instance.
+            if transcriptionModel.sharesMicAndSystemBackend {
                 self.systemBackend = mic
             } else {
-                let sys = transcriptionModel.makeBackend(customVocabulary: vocab)
+                let sys = transcriptionModel.makeBackend(
+                    customVocabulary: vocab,
+                    qwen3AsrSidecarBaseURL: settings.qwen3AsrSidecarBaseURL
+                )
                 try await sys.prepare { _ in }
                 self.systemBackend = sys
             }
@@ -237,6 +247,9 @@ final class TranscriptionEngine {
             }
 
             needsModelDownload = false
+            if transcriptionModel == .qwen3ASR17B {
+                settings.hasConfirmedQwen3AsrSidecarSetup = true
+            }
             downloadConfirmed = false
             assetStatus = "Models ready"
             diagLog("[ENGINE-2] transcription model loaded")
@@ -246,10 +259,14 @@ final class TranscriptionEngine {
             lastError = msg
             assetStatus = "Ready"
             isRunning = false
-            // Clear corrupt cache so the next attempt triggers a fresh download
-            settings.transcriptionModel.makeBackend().clearModelCache()
-            diagLog("[ENGINE-2-FAIL] cleared model cache for \(settings.transcriptionModel.rawValue)")
-            needsModelDownload = true
+            if settings.transcriptionModel == .qwen3ASR17B {
+                needsModelDownload = !settings.hasConfirmedQwen3AsrSidecarSetup
+            } else {
+                // Clear corrupt cache so the next attempt triggers a fresh download
+                settings.transcriptionModel.makeBackend().clearModelCache()
+                diagLog("[ENGINE-2-FAIL] cleared model cache for \(settings.transcriptionModel.rawValue)")
+                needsModelDownload = true
+            }
             downloadConfirmed = false
             return
         }
@@ -785,6 +802,13 @@ final class TranscriptionEngine {
             return true
         }
         return false
+    }
+
+    private func requiresSetupConfirmation(for model: TranscriptionModel) -> Bool {
+        if model == .qwen3ASR17B {
+            return !settings.hasConfirmedQwen3AsrSidecarSetup
+        }
+        return Self.modelNeedsDownload(model)
     }
 
     /// Wrap an audio stream to forward each buffer to a synchronous tap before yielding it downstream.
